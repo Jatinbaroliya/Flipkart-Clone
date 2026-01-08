@@ -3,9 +3,9 @@ const router = express.Router();
 const dotenv = require('dotenv');
 dotenv.config();
 const apiKey = process.env.RAZOR_PAY_API_KEY;
-const apiSecret = process.env.RAZOR_PAY_API_SECRET
-const crypto = require('crypto')
-
+const apiSecret = process.env.RAZOR_PAY_API_SECRET;
+const crypto = require('crypto');
+const { getPool } = require("../Database/Connection");
 
 // controllers-------------------
 const fetchProducts = require("../controllers/fetchProducts");
@@ -16,7 +16,6 @@ const buyProduct = require("../controllers/singleOrder");
 const placeOrder = require("../controllers/placeOrder");
 const orders = require("../controllers/orders");
 const createCartOrder = require("../controllers/cartOrder");
-const Order = require("../models/order-model");
 // -----------------------------
 
 router.get("/fetchProducts", fetchProducts)
@@ -32,53 +31,82 @@ router.post("/paymentVerification", async (req, res) => {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, product, cartItems, userName } = req.body;
     
 
-    const sha = crypto.createHmac("sha256", apiSecret)
-    sha.update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    const sha = crypto.createHmac("sha256", apiSecret);
+    sha.update(`${razorpay_order_id}|${razorpay_payment_id}`);
     const digest = sha.digest("hex");
 
     if (digest == razorpay_signature) {
         const date = new Date();
-        const data = await Order.findOne({ username:userName });
+        const pool = getPool();
+        
+        try {
+            const [existingOrders] = await pool.execute(
+                'SELECT * FROM orders WHERE username = ?',
+                [userName]
+            );
       
-        if (cartItems && cartItems.length > 0) {
-            // Handle cart items
-            cartItems.forEach(item => {
-                item.purchasedDate = date;
-            });
+            if (cartItems && cartItems.length > 0) {
+                // Handle cart items
+                cartItems.forEach(item => {
+                    item.purchasedDate = date;
+                });
 
-            if (!data) {
-                const newOrder = new Order({ username: userName, orders: cartItems })
-                await newOrder.save();
-                res.status(200).json({ msg: "order completed successfully! last stage" })
+                if (existingOrders.length === 0) {
+                    await pool.execute(
+                        'INSERT INTO orders (username, orders) VALUES (?, ?)',
+                        [userName, JSON.stringify(cartItems)]
+                    );
+                    res.status(200).json({ msg: "order completed successfully! last stage" });
+                } else {
+                    const existingOrder = existingOrders[0];
+                    // Handle both cases: JSON column returns object, but sometimes it might be a string
+                    const existingItems = typeof existingOrder.orders === 'string' 
+                        ? JSON.parse(existingOrder.orders || '[]')
+                        : (existingOrder.orders || []);
+                    const updatedItems = [...existingItems, ...cartItems];
+                    
+                    await pool.execute(
+                        'UPDATE orders SET orders = ? WHERE username = ?',
+                        [JSON.stringify(updatedItems), userName]
+                    );
+                    console.log("products added");
+                    res.status(200).json({ msg: "order completed successfully! last stage" });
+                }
+            } else if (product) {
+                // Handle single product
+                product.purchasedDate = date;
+                
+                if (existingOrders.length === 0) {
+                    await pool.execute(
+                        'INSERT INTO orders (username, orders) VALUES (?, ?)',
+                        [userName, JSON.stringify([product])]
+                    );
+                    res.status(200).json({ msg: "order completed successfully! last stage" });
+                } else {
+                    const existingOrder = existingOrders[0];
+                    // Handle both cases: JSON column returns object, but sometimes it might be a string
+                    const existingItems = typeof existingOrder.orders === 'string' 
+                        ? JSON.parse(existingOrder.orders || '[]')
+                        : (existingOrder.orders || []);
+                    existingItems.push(product);
+                    
+                    await pool.execute(
+                        'UPDATE orders SET orders = ? WHERE username = ?',
+                        [JSON.stringify(existingItems), userName]
+                    );
+                    console.log("product added");
+                    res.status(200).json({ msg: "order completed successfully! last stage" });
+                }
             } else {
-                cartItems.forEach(item => data.orders.push(item));
-                await data.save();
-                console.log("products added");
-                res.status(200).json({ msg: "order completed successfully! last stage" })
+                res.status(400).json({ msg: "No items to process" });
             }
-        } else if (product) {
-            // Handle single product
-            product.purchasedDate = date;
-            
-            if (!data) {
-                const newOrder = new Order({ username: userName, orders: [product] })
-                await newOrder.save();
-                res.status(200).json({ msg: "order completed successfully! last stage" })
-            } else {
-                data.orders.push(product)
-                await data.save();
-                console.log("product added");
-                res.status(200).json({ msg: "order completed successfully! last stage" })
-            }
-        } else {
-            res.status(400).json({ msg: "No items to process" })
+        } catch (e) {
+            console.log(e);
+            res.status(500).json({ msg: "Error processing order" });
         }
     } else {
-        res.status(501).json({ msg: "Transaction is not legit" })
+        res.status(501).json({ msg: "Transaction is not legit" });
     }
-
-
-
 })
 
 

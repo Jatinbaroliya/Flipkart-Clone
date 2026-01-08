@@ -1,5 +1,6 @@
 import * as ActionType from "../Constants/productsConstants"
 import axios from "axios";
+import { API_ENDPOINTS } from "../../config/api";
 
 export const getProducts = () => async (dispatch) => {
 
@@ -13,7 +14,7 @@ export const getProducts = () => async (dispatch) => {
     try {
 
 
-        const { data } = await axios.get("http://localhost:8000/fetchProducts", config);
+        const { data } = await axios.get(API_ENDPOINTS.FETCH_PRODUCTS, config);
         console.log(data);
    
 

@@ -1,5 +1,6 @@
 import axios from "axios"
-import * as actionType from "../Constants/cartConstants" 
+import * as actionType from "../Constants/cartConstants"
+import { API_ENDPOINTS } from "../../config/api"; 
 
 export const addToCart = (id,quantity)=> async (dispatch)=>{
     try{
@@ -8,7 +9,7 @@ export const addToCart = (id,quantity)=> async (dispatch)=>{
                 "content-type":"application/json"
             }
         }
-        const {data} = await axios.post("http://localhost:8000/productDetails",{id:id},config);
+        const {data} = await axios.post(API_ENDPOINTS.PRODUCT_DETAILS,{id:id},config);
         const {productDetails} = data;
         console.log(productDetails);
         return dispatch({type:actionType.ADD_TO_CART_SUCCESS, payload:{...productDetails, quantity}})

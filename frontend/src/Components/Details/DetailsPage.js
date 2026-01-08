@@ -9,6 +9,7 @@ import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 
 import { useDispatch } from "react-redux";
 import { addToCart } from "../../Redux/Actions/cartActions";
+import { API_ENDPOINTS } from "../../config/api";
 
 export const DetailsPage = () => {
     const userName = localStorage.getItem("userName");
@@ -39,7 +40,7 @@ export const DetailsPage = () => {
 
             // making post request to server for data;
             try {
-                const response = await axios.post("http://localhost:8000/productDetails", data, config);
+                const response = await axios.post(API_ENDPOINTS.PRODUCT_DETAILS, data, config);
 
                 setPoduct(response.data.productDetails);
 
@@ -82,9 +83,9 @@ export const DetailsPage = () => {
 
             }
 
-            const { data: { key } } = await axios.get("http://localhost:8000/getKey");
+            const { data: { key } } = await axios.get(API_ENDPOINTS.GET_KEY);
 
-            const { data } = await axios.post("http://localhost:8000/buyProduct", orderData, config);
+            const { data } = await axios.post(API_ENDPOINTS.BUY_PRODUCT, orderData, config);
             const order = data.order;
 
 
@@ -108,7 +109,7 @@ export const DetailsPage = () => {
                     const razorpay_order_id = (response.razorpay_order_id);
                     const razorpay_signature = (response.razorpay_signature)
                     try {
-                        const data = await axios.post("http://localhost:8000/paymentVerification", {
+                        const data = await axios.post(API_ENDPOINTS.PAYMENT_VERIFICATION, {
                             razorpay_order_id,
                             razorpay_payment_id,
                             razorpay_signature,

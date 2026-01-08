@@ -9,6 +9,7 @@ import TableRow from '@mui/material/TableRow';
 import EmptyCart from "./EmptyCart";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { API_ENDPOINTS } from "../../config/api";
 
 
 export const Cart = () => {
@@ -48,7 +49,7 @@ export const Cart = () => {
         }
 
         // Get Razorpay key
-        const { data: { key } } = await axios.get("http://localhost:8000/getKey");
+        const { data: { key } } = await axios.get(API_ENDPOINTS.GET_KEY);
 
         // Create Razorpay order for cart
         const orderData = {
@@ -56,7 +57,7 @@ export const Cart = () => {
             username: localStorage.getItem("userName")
         };
 
-        const { data } = await axios.post("http://localhost:8000/createCartOrder", orderData, config);
+        const { data } = await axios.post(API_ENDPOINTS.CREATE_CART_ORDER, orderData, config);
         const order = data.order;
 
         // Calculate total amount for display
@@ -83,7 +84,7 @@ export const Cart = () => {
                 const razorpay_signature = response.razorpay_signature;
                 
                 try {
-                    await axios.post("http://localhost:8000/paymentVerification", {
+                    await axios.post(API_ENDPOINTS.PAYMENT_VERIFICATION, {
                         razorpay_order_id,
                         razorpay_payment_id,
                         razorpay_signature,

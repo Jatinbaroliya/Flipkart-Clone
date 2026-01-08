@@ -2,6 +2,7 @@ import { Alert, Button, CircularProgress, Snackbar, TextField } from "@mui/mater
 import React, { useState } from "react"
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { API_ENDPOINTS } from "../../config/api";
 
 
 
@@ -59,7 +60,7 @@ const LoginSignup = () => {
 
                     }
 
-                    const response = await axios.post("http://localhost:8000/login", loginValues, config);
+                    const response = await axios.post(API_ENDPOINTS.LOGIN, loginValues, config);
                     setLoading(false);
                     showSnackBar("success", response.data.msg)
                    localStorage.setItem("userName",response.data.username)
@@ -212,7 +213,7 @@ const LoginSignup = () => {
                     },
                 }
                 try {
-                    const response = await axios.post("http://localhost:8000/signup", formValues, config);
+                    const response = await axios.post(API_ENDPOINTS.SIGNUP, formValues, config);
                     setLoading(false);
                     showSnackBar("success", response.data.msg)
                     setShowLogin(true);

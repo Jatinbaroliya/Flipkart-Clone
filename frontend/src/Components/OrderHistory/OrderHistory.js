@@ -4,6 +4,7 @@ import axios from "axios"
 import { Button } from "@mui/material";
 import { addEllipsis } from "../../utils/commonUtils";
 import { useNavigate } from "react-router-dom";
+import { API_ENDPOINTS } from "../../config/api";
 
 
 const OrderHistory = () => {
@@ -23,7 +24,7 @@ const OrderHistory = () => {
                         "content-type": "application/json"
                     }
                 }
-                const response = await axios.post("http://localhost:8000/orderHistory", {
+                const response = await axios.post(API_ENDPOINTS.ORDER_HISTORY, {
                     username
                 },
                     config)
